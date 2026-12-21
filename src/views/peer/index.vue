@@ -126,7 +126,7 @@
             <template v-if="hardwareRows(row).length">
               <div class="peer-card-section">{{ T('Hardware') }}</div>
               <div v-for="h in hardwareRows(row)" :key="h.key">
-                <span class="peer-card-label">{{ h.label }}</span><span>{{ h.value }}</span>
+                <span class="peer-card-label">{{ h.label }}</span><span :class="{'disk-low': h.key === 'disk_free' && isDiskLow(h.value)}">{{ h.value }}</span>
               </div>
             </template>
             <div v-if="row.uuid" class="peer-card-uuid">
@@ -168,6 +168,20 @@
           <el-table-column v-if="c.name==='hostname'" prop="hostname" :label="T('Hostname')" align="center" width="120"/>
           <el-table-column v-if="c.name==='memory'" prop="memory" :label="T('Memory')" align="center" width="120"/>
           <el-table-column v-if="c.name==='os'" prop="os" :label="T('Os')" align="center" width="120" show-overflow-tooltip/>
+          <el-table-column v-if="c.name==='hw_gpu'" :label="T('Gpu')" align="center" width="210">
+            <template #default="{row}">{{ row.hardware?.gpu ? row.hardware.gpu + (row.hardware.gpu_vram ? ' ' + row.hardware.gpu_vram : '') : '—' }}</template>
+          </el-table-column>
+          <el-table-column v-if="c.name==='hw_display'" :label="T('Display')" align="center" width="135">
+            <template #default="{row}">{{ row.hardware?.display || '—' }}</template>
+          </el-table-column>
+          <el-table-column v-if="c.name==='hw_disk_free'" :label="T('DiskFree')" align="center" width="115">
+            <template #default="{row}">
+              <span :class="{'disk-low': isDiskLow(row.hardware?.disk_free)}">{{ row.hardware?.disk_free || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column v-if="c.name==='hw_collected_at'" :label="T('CollectedAt')" align="center" width="145">
+            <template #default="{row}">{{ row.hardware?.collected_at || '—' }}</template>
+          </el-table-column>
           <el-table-column v-if="c.name==='last_online_time'" prop="last_online_time" :label="T('LastOnlineTime')" align="center" min-width="120">
             <template #default="{row}">
               <div class="last_oline_time">
@@ -429,13 +443,14 @@
     username: '',
     uuid: '',
     version: '',
+    alias: '',
   })
 
   const toEdit = (row) => {
     formVisible.value = true
     //将row中的数据赋值给formData
     Object.keys(formData).forEach(key => {
-      formData[key] = row[key]
+      formData[key] = row[key] ?? (key === 'row_id' ? 0 : key === 'group_id' ? null : '')
     })
   }
   const toAdd = () => {
@@ -450,6 +465,8 @@
     formData.username = ''
     formData.uuid = ''
     formData.version = ''
+    formData.alias = ''
+    formData.group_id = null
   }
   const submit = async () => {
     const api = formData.row_id ? update : create
@@ -489,6 +506,12 @@
         item.last_online_time = item.last_online_time ? new Date(item.last_online_time * 1000).toLocaleString() : '-'
         delete item.user_id
         delete item.user
+        // hardware is an object or null: null crashes jsonToCsv, so flatten it
+        const hw = item.hardware || {}
+        delete item.hardware
+        for (const k of ['gpu', 'gpu_vram', 'gpu_driver', 'disk', 'disk_free', 'display', 'motherboard', 'ram', 'mac', 'uptime', 'collected_at', 'status']) {
+          item['hardware_' + k] = hw[k] ?? ''
+        }
         return item
       })
       const csv = jsonToCsv(data)
@@ -626,6 +649,10 @@
     { name: 'hostname', visible: true, label: 'Hostname' },
     { name: 'memory', visible: true, label: 'Memory' },
     { name: 'os', visible: true, label: 'Os' },
+    { name: 'hw_gpu', visible: true, label: 'Gpu' },
+    { name: 'hw_display', visible: true, label: 'Display' },
+    { name: 'hw_disk_free', visible: false, label: 'DiskFree' },
+    { name: 'hw_collected_at', visible: false, label: 'CollectedAt' },
     { name: 'last_online_time', visible: true, label: 'LastOnlineTime' },
     { name: 'last_online_ip', visible: true, label: 'LastOnlineIp' },
     { name: 'username', visible: true, label: 'Username' },
@@ -636,7 +663,27 @@
     { name: 'created_at', visible: true, label: 'CreatedAt' },
     { name: 'updated_at', visible: true, label: 'UpdatedAt' },
   ])
-  const visibleColumns = ref(JSON.parse(localStorage.getItem('peer_visible_columns')) || allColumns.value)
+  // Saved settings predate any newly added columns, so merge instead of
+  // replacing: keep the user's order/visibility, slot new columns in at
+  // their default position, drop columns that no longer exist.
+  const loadColumns = () => {
+    let saved = null
+    try { saved = JSON.parse(localStorage.getItem('peer_visible_columns')) } catch (_) {}
+    if (!Array.isArray(saved) || !saved.length) return allColumns.value
+    const defaults = allColumns.value
+    const cols = saved.filter(c => defaults.some(d => d.name === c.name))
+    defaults.forEach((d, i) => {
+      if (cols.some(c => c.name === d.name)) return
+      let at = cols.length
+      for (let j = i - 1; j >= 0; j--) {
+        const k = cols.findIndex(c => c.name === defaults[j].name)
+        if (k >= 0) { at = k + 1; break }
+      }
+      cols.splice(at, 0, { ...d })
+    })
+    return cols
+  }
+  const visibleColumns = ref(loadColumns())
   const showColumnSetting = () => {
     columnSettingVisible.value = true
   }
@@ -686,7 +733,16 @@
     gpu: 'GPU', gpu_vram: 'VRAM', gpu_driver: 'GPU Driver',
     disk: 'Disk', disk_free: 'Disk Free', display: 'Display',
     motherboard: 'Motherboard', ram: 'RAM', mac: 'MAC', uptime: 'Uptime',
-    collected_at: 'Collected',
+    collected_at: 'Collected', status: 'Inventory Status',
+  }
+  // "C: 236GB" -> low when under 30GB; unparsable values are never flagged
+  const isDiskLow = (v) => {
+    const m = String(v ?? '').match(/([\d.]+)\s*(TB|GB|MB)/i)
+    if (!m) return false
+    const n = parseFloat(m[1])
+    if (!isFinite(n)) return false
+    const gb = /tb/i.test(m[2]) ? n * 1024 : /mb/i.test(m[2]) ? n / 1024 : n
+    return gb < 30
   }
   const hardwareRows = (row) => {
     const hw = row?.hardware
@@ -694,6 +750,8 @@
     const keys = [...Object.keys(HARDWARE_LABELS).filter(k => k in hw),
       ...Object.keys(hw).filter(k => !(k in HARDWARE_LABELS))]
     return keys
+      // a successful inventory needs no status line; failed/unsupported does
+      .filter(k => !(k === 'status' && hw[k] === 'ok'))
       .filter(k => hw[k] !== null && hw[k] !== undefined && hw[k] !== '')
       .map(k => ({
         key: k,
@@ -827,6 +885,8 @@
 }
 
 .peer-card-uuid { font-size: 12px; }
+
+.disk-low { color: var(--el-color-danger); font-weight: 600; }
 
 .peer-card-actions {
   display: flex;

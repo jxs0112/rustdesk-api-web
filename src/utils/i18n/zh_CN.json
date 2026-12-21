@@ -565,5 +565,17 @@
   },
   "Hardware": {
     "One": "硬件"
+  },
+  "Gpu": {
+    "One": "显卡"
+  },
+  "Display": {
+    "One": "显示"
+  },
+  "DiskFree": {
+    "One": "C盘剩余"
+  },
+  "CollectedAt": {
+    "One": "盘点时间"
   }
 }

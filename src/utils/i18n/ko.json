@@ -532,5 +532,17 @@
   },
   "Hardware": {
     "One": "하드웨어"
+  },
+  "Gpu": {
+    "One": "GPU"
+  },
+  "Display": {
+    "One": "Display"
+  },
+  "DiskFree": {
+    "One": "C: Free"
+  },
+  "CollectedAt": {
+    "One": "Collected"
   }
 }
