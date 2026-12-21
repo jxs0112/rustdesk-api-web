@@ -517,5 +517,20 @@
   },
   "Remark": {
     "One": "비고"
+  },
+  "Online": {
+    "One": "온라인"
+  },
+  "Offline": {
+    "One": "오프라인"
+  },
+  "More": {
+    "One": "더보기"
+  },
+  "Details": {
+    "One": "세부"
+  },
+  "Hardware": {
+    "One": "하드웨어"
   }
 }

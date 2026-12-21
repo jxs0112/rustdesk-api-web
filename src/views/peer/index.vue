@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-card class="list-query" shadow="hover">
+    <el-card class="list-query peer-query" shadow="hover">
       <el-form  inline label-width="60px">
         <el-form-item :label="T('GroupMember')">
           <el-select v-model="listQuery.group_id" clearable>
@@ -72,11 +72,91 @@
       </el-form>
     </el-card>
     <el-card class="list-body" shadow="hover">
-      <div style="text-align: right; margin-bottom: 10px">
+      <div v-if="!isMobile" style="text-align: right; margin-bottom: 10px">
         <el-button :icon="Setting" @click="showColumnSetting"></el-button>
       </div>
 
-      <el-table :data="listRes.list" v-loading="listRes.loading" border size="small" @selection-change="handleSelectionChange">
+      <!-- narrow screen: one card per device instead of the wide table -->
+      <div v-if="isMobile" class="peer-cards" v-loading="listRes.loading">
+        <el-empty v-if="!listRes.list?.length && !listRes.loading" :image-size="70"/>
+        <div v-for="row in listRes.list" :key="row.row_id || row.id" class="peer-card">
+          <div class="peer-card-head">
+            <el-checkbox :model-value="isSelected(row)" @change="(v) => toggleSelection(row, v)"/>
+            <span class="dot" :class="{green: isOnline(row), red: !isOnline(row)}"></span>
+            <span class="peer-card-name">{{ row.alias || row.hostname || row.id }}</span>
+            <el-tag size="small" :type="isOnline(row) ? 'success' : 'info'">
+              {{ isOnline(row) ? T('Online') : T('Offline') }}
+            </el-tag>
+          </div>
+          <div class="peer-card-sub">
+            <span v-if="row.alias && row.hostname">{{ row.hostname }}</span>
+            <el-tag v-if="row.group_id" size="small" style="cursor: pointer"
+                    @click="handleClipboardGroup(row.group_id, $event)">
+              {{ groupListRes.list?.find(g => g.id === row.group_id)?.name }}
+            </el-tag>
+          </div>
+          <div class="peer-card-id">
+            <span class="peer-card-label">ID</span>
+            <span class="peer-card-mono">{{ row.id }}</span>
+            <el-icon @click="handleClipboard(row.id, $event)"><CopyDocument/></el-icon>
+          </div>
+          <div class="peer-card-meta">
+            <div>
+              <span class="peer-card-label">{{ T('LastOnlineTime') }}</span>
+              <span>{{ row.last_online_time ? timeAgo(row.last_online_time * 1000) : '-' }}</span>
+            </div>
+            <div v-if="row.username">
+              <span class="peer-card-label">{{ T('Username') }}</span><span>{{ row.username }}</span>
+            </div>
+            <div v-if="row.version">
+              <span class="peer-card-label">{{ T('Version') }}</span><span>{{ row.version }}</span>
+            </div>
+            <div v-if="row.memory">
+              <span class="peer-card-label">{{ T('Memory') }}</span><span>{{ row.memory }}</span>
+            </div>
+          </div>
+          <div v-if="expanded[row.row_id || row.id]" class="peer-card-details">
+            <div v-if="row.cpu"><span class="peer-card-label">CPU</span><span>{{ row.cpu }}</span></div>
+            <div v-if="row.os"><span class="peer-card-label">{{ T('Os') }}</span><span>{{ row.os }}</span></div>
+            <div v-if="row.last_online_ip">
+              <span class="peer-card-label">{{ T('LastOnlineIp') }}</span><span>{{ row.last_online_ip }}</span>
+            </div>
+            <!-- hardware inventory (GPU / disk / display / ...): rendered only
+                 when the backend sends row.hardware; see hardwareRows() -->
+            <template v-if="hardwareRows(row).length">
+              <div class="peer-card-section">{{ T('Hardware') }}</div>
+              <div v-for="h in hardwareRows(row)" :key="h.key">
+                <span class="peer-card-label">{{ h.label }}</span><span>{{ h.value }}</span>
+              </div>
+            </template>
+            <div v-if="row.uuid" class="peer-card-uuid">
+              <span class="peer-card-label">{{ T('Uuid') }}</span><span class="peer-card-mono">{{ row.uuid }}</span>
+            </div>
+          </div>
+          <div class="peer-card-actions">
+            <el-button type="success" size="small" @click="connectByClient(row.id)">{{ T('Link') }}</el-button>
+            <el-button v-if="appStore.setting.appConfig.web_client" type="success" size="small"
+                       @click="toWebClientLink(row)">Web Client
+            </el-button>
+            <el-button size="small" @click="toEdit(row)">{{ T('Edit') }}</el-button>
+            <el-button size="small" text @click="toggleExpanded(row)">
+              {{ T('Details') }}
+              <el-icon><ArrowUp v-if="expanded[row.row_id || row.id]"/><ArrowDown v-else/></el-icon>
+            </el-button>
+            <el-dropdown trigger="click" @command="(c) => cardCommand(c, row)">
+              <el-button size="small" text>{{ T('More') }}</el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="ab">{{ T('AddToAddressBook') }}</el-dropdown-item>
+                  <el-dropdown-item command="delete" divided>{{ T('Delete') }}</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
+        </div>
+      </div>
+
+      <el-table v-else :data="listRes.list" v-loading="listRes.loading" border size="small" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="55" align="center"/>
         <template v-for="c in visibleColumns.filter(cc => cc.visible)" :key="c">
           <el-table-column v-if="c.name==='id'" prop="id" label="ID" align="center" width="150">
@@ -123,7 +203,9 @@
     </el-card>
     <el-card class="list-page" shadow="hover">
       <el-pagination background
-                     layout="prev, pager, next, sizes, jumper"
+                     :layout="isMobile ? 'prev, pager, next' : 'prev, pager, next, sizes, jumper'"
+                     :pager-count="isMobile ? 5 : 7"
+                     :small="isMobile"
                      :page-sizes="[10,20,50,100]"
                      v-model:page-size="listQuery.page_size"
                      v-model:current-page="listQuery.page"
@@ -253,12 +335,14 @@
   import { connectByClient } from '@/utils/peer'
   import { ArrowDown, ArrowUp, CopyDocument, Setting } from '@element-plus/icons'
   import { handleClipboard } from '@/utils/clipboard'
+  import { useMobile } from '@/utils/useMobile'
   import { batchCreateFromPeers } from '@/api/address_book'
   import { useRepositories as useCollectionRepositories } from '@/views/address_book/collection'
   import createABForm from '@/views/peer/createABForm.vue'
   import { UploadFilled } from '@element-plus/icons-vue'
 
   const appStore = useAppStore()
+  const { isMobile } = useMobile()
 
   //group
   const groupListRes = reactive({
@@ -577,6 +661,47 @@
 
   }
 
+
+  // ---- narrow-screen device cards ----
+  const isOnline = (row) => !!row.last_online_time && timeDis(row.last_online_time) < 60
+  const expanded = ref({})
+  const toggleExpanded = (row) => {
+    const k = row.row_id || row.id
+    expanded.value[k] = !expanded.value[k]
+  }
+  const isSelected = (row) => multipleSelection.value.some(i => i.row_id === row.row_id)
+  const toggleSelection = (row, checked) => {
+    multipleSelection.value = checked
+      ? [...multipleSelection.value, row]
+      : multipleSelection.value.filter(i => i.row_id !== row.row_id)
+  }
+  const cardCommand = (cmd, row) => {
+    if (cmd === 'ab') toAddressBook(row)
+    if (cmd === 'delete') del(row)
+  }
+  // Hardware inventory extension point: the inventory job will attach
+  // row.hardware (object); known keys keep this order, any extra keys the
+  // backend adds are shown after them, so new fields need no template change.
+  const HARDWARE_LABELS = {
+    gpu: 'GPU', gpu_vram: 'VRAM', gpu_driver: 'GPU Driver',
+    disk: 'Disk', disk_free: 'Disk Free', display: 'Display',
+    motherboard: 'Motherboard', ram: 'RAM', mac: 'MAC', uptime: 'Uptime',
+    collected_at: 'Collected',
+  }
+  const hardwareRows = (row) => {
+    const hw = row?.hardware
+    if (!hw || typeof hw !== 'object') return []
+    const keys = [...Object.keys(HARDWARE_LABELS).filter(k => k in hw),
+      ...Object.keys(hw).filter(k => !(k in HARDWARE_LABELS))]
+    return keys
+      .filter(k => hw[k] !== null && hw[k] !== undefined && hw[k] !== '')
+      .map(k => ({
+        key: k,
+        label: HARDWARE_LABELS[k] || k,
+        value: Array.isArray(hw[k]) ? hw[k].join(' / ') : String(hw[k]),
+      }))
+  }
+
   const handleClipboardGroup = (text, event) => {
     listQuery.group_id = text
     getList()
@@ -607,6 +732,137 @@
 
   &.green {
     background-color: green;
+  }
+}
+
+.peer-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 60px;
+}
+
+.peer-card {
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--el-bg-color);
+}
+
+.peer-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .dot { margin-left: 0; flex: 0 0 auto; }
+}
+
+.peer-card-name {
+  font-weight: 600;
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peer-card-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  margin-top: 2px;
+
+  &:empty { display: none; }
+}
+
+.peer-card-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+
+  .el-icon { cursor: pointer; padding: 4px; }
+}
+
+.peer-card-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
+.peer-card-label {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  margin-right: 6px;
+  flex: 0 0 auto;
+}
+
+.peer-card-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 13px;
+
+  > div { min-width: 0; overflow-wrap: anywhere; }
+}
+
+.peer-card-details {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--el-border-color-lighter);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.peer-card-section {
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.peer-card-uuid { font-size: 12px; }
+
+.peer-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+
+  .el-button { margin-left: 0; }
+}
+
+@media (max-width: 768px) {
+  // six filters stacked one-per-row would fill the first screen; two columns instead
+  .peer-query :deep(.el-form--inline) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+  }
+  .peer-query :deep(.el-form--inline .el-form-item) {
+    display: block;
+    width: auto;
+    min-width: 0;
+    margin-bottom: 8px;
+  }
+  .peer-query :deep(.el-form--inline .el-form-item__label) {
+    width: auto !important;
+    flex: none;
+    display: block;
+    text-align: left;
+    justify-content: flex-start;
+    line-height: 1.7;
+    padding: 0;
+  }
+  .peer-query :deep(.el-form--inline .el-form-item:last-child) {
+    grid-column: 1 / -1;
+    margin-top: 2px;
   }
 }
 </style>

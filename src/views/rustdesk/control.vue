@@ -286,4 +286,7 @@
   margin: 10px;
   min-height: 300px;
 }
+@media (max-width: 768px) {
+  .simple-card { min-width: 0; width: 100%; margin: 6px 0; }
+}
 </style>

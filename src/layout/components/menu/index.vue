@@ -18,6 +18,7 @@
   import MenuItem from '@/layout/components/menu/item.vue'
   import { useRoute } from 'vue-router'
   import { useAppStore } from '@/store/app'
+  import { useMobile } from '@/utils/useMobile'
 
   export default defineComponent({
     name: 'Menu',
@@ -28,7 +29,8 @@
       const routes = ref([])
       const route = useRoute()
       const app = useAppStore()
-      const isCollapse = computed(() => app.setting.sideIsCollapse)
+      const { isMobile } = useMobile()
+      const isCollapse = computed(() => !isMobile.value && app.setting.sideIsCollapse)
       const activeIndex = computed(() => route.name)
 
       routes.value = useRouteStore().routes
@@ -50,6 +52,11 @@
       width: var(--sideBarWidth);
     }
 
+  }
+  @media (max-width: 768px) {
+    .menus:not(.el-menu--collapse) {
+      width: 100%;
+    }
   }
 </style>
 <style>

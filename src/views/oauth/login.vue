@@ -93,4 +93,8 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .oauth { padding: 12vh 12px 12px; }
+}
 </style>

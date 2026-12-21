@@ -550,5 +550,20 @@
   },
   "Remark": {
     "One": "备注"
+  },
+  "Online": {
+    "One": "在线"
+  },
+  "Offline": {
+    "One": "离线"
+  },
+  "More": {
+    "One": "更多"
+  },
+  "Details": {
+    "One": "详情"
+  },
+  "Hardware": {
+    "One": "硬件"
   }
 }

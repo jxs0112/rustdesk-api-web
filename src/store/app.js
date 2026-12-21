@@ -26,6 +26,8 @@ export const useAppStore = defineStore({
       title: 'Rustdesk API Admin',
       hello: '',
       sideIsCollapse: false,
+      // narrow screen only: sidebar is an off-canvas drawer
+      mobileMenuOpen: false,
       logo,
       langs: langs,
       lang: defaultLang,
@@ -45,6 +47,12 @@ export const useAppStore = defineStore({
   actions: {
     sideCollapse () {
       this.setting.sideIsCollapse = !this.setting.sideIsCollapse
+    },
+    toggleMobileMenu () {
+      this.setting.mobileMenuOpen = !this.setting.mobileMenuOpen
+    },
+    closeMobileMenu () {
+      this.setting.mobileMenuOpen = false
     },
     setLang (lang) {
       console.log('setLang', lang)

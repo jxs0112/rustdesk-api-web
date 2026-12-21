@@ -154,4 +154,10 @@ h1 {
     }
   }
 }
+
+@media (max-width: 768px) {
+  .login-container { padding: 12px; }
+  .login-card { width: 100%; max-width: 400px; box-sizing: border-box; padding: 28px 20px; }
+  .el-form-item :deep(input) { font-size: 16px; }
+}
 </style>

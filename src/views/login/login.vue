@@ -173,7 +173,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
   background-color: #2d3a4b;
   padding: 20px;
   box-sizing: border-box;
@@ -293,5 +294,18 @@ h1 {
       color: #fff;
     }
   }
+}
+
+@media (max-width: 768px) {
+  .login-container { padding: 12px; }
+  .login-card {
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+    padding: 28px 20px;
+  }
+  .login-input .captcha { width: 110px; }
+  // 16px keeps iOS Safari from auto-zooming on focus
+  .el-form-item :deep(input) { font-size: 16px; }
 }
 </style>

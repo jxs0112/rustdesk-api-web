@@ -59,4 +59,7 @@
 .simple-card{
   width: 500px;
 }
+@media (max-width: 768px) {
+  .simple-card { width: 100%; }
+}
 </style>

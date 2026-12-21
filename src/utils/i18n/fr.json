@@ -534,5 +534,20 @@
   },
   "Remark": {
     "One": "Remarque"
+  },
+  "Online": {
+    "One": "En ligne"
+  },
+  "Offline": {
+    "One": "Hors ligne"
+  },
+  "More": {
+    "One": "Plus"
+  },
+  "Details": {
+    "One": "Détails"
+  },
+  "Hardware": {
+    "One": "Matériel"
   }
 }
