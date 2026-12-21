@@ -550,5 +550,32 @@
   },
   "Remark": {
     "One": "备注"
+  },
+  "Online": {
+    "One": "在线"
+  },
+  "Offline": {
+    "One": "离线"
+  },
+  "More": {
+    "One": "更多"
+  },
+  "Details": {
+    "One": "详情"
+  },
+  "Hardware": {
+    "One": "硬件"
+  },
+  "Gpu": {
+    "One": "显卡"
+  },
+  "Display": {
+    "One": "显示"
+  },
+  "DiskFree": {
+    "One": "C盘剩余"
+  },
+  "CollectedAt": {
+    "One": "盘点时间"
   }
 }

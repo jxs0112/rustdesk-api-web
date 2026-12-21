@@ -531,5 +531,32 @@
   },
   "Remark": {
     "One": "Remark"
+  },
+  "Online": {
+    "One": "En línea"
+  },
+  "Offline": {
+    "One": "Sin conexión"
+  },
+  "More": {
+    "One": "Más"
+  },
+  "Details": {
+    "One": "Detalles"
+  },
+  "Hardware": {
+    "One": "Hardware"
+  },
+  "Gpu": {
+    "One": "GPU"
+  },
+  "Display": {
+    "One": "Display"
+  },
+  "DiskFree": {
+    "One": "C: Free"
+  },
+  "CollectedAt": {
+    "One": "Collected"
   }
 }

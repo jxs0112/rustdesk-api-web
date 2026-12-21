@@ -547,5 +547,32 @@
   },
   "Remark": {
     "One": "備註"
+  },
+  "Online": {
+    "One": "在線"
+  },
+  "Offline": {
+    "One": "離線"
+  },
+  "More": {
+    "One": "更多"
+  },
+  "Details": {
+    "One": "詳情"
+  },
+  "Hardware": {
+    "One": "硬體"
+  },
+  "Gpu": {
+    "One": "顯示卡"
+  },
+  "Display": {
+    "One": "顯示"
+  },
+  "DiskFree": {
+    "One": "C碟剩餘"
+  },
+  "CollectedAt": {
+    "One": "盤點時間"
   }
 }

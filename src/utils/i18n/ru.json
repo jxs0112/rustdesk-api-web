@@ -534,6 +534,32 @@
   },
   "Remark": {
     "One": "Примечание"
+  },
+  "Online": {
+    "One": "В сети"
+  },
+  "Offline": {
+    "One": "Не в сети"
+  },
+  "More": {
+    "One": "Ещё"
+  },
+  "Details": {
+    "One": "Подробнее"
+  },
+  "Hardware": {
+    "One": "Оборудование"
+  },
+  "Gpu": {
+    "One": "GPU"
+  },
+  "Display": {
+    "One": "Display"
+  },
+  "DiskFree": {
+    "One": "C: Free"
+  },
+  "CollectedAt": {
+    "One": "Collected"
   }
 }
-

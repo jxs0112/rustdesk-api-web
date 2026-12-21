@@ -96,4 +96,7 @@
   margin: 0 auto;
 
 }
+@media (max-width: 768px) {
+  .info-form { width: 100%; }
+}
 </style>

@@ -1,6 +1,6 @@
 <template>
   <el-icon class="ex-icon" @click="expandOrFoldSlider">
-    <el-icon-expand v-if="setting.sideIsCollapse"></el-icon-expand>
+    <el-icon-expand v-if="isMobile || setting.sideIsCollapse"></el-icon-expand>
     <el-icon-fold v-else></el-icon-fold>
   </el-icon>
   <div class="header-logo">
@@ -15,6 +15,7 @@
   import HeaderMenu from '@/layout/components/menu/index.vue'
   import Setting from '@/layout/components/setting/index.vue'
   import { useAppStore } from '@/store/app'
+  import { useMobile } from '@/utils/useMobile'
   import GTags from '@/layout/components/tags/index.vue'
 
   export default defineComponent({
@@ -26,10 +27,17 @@
     setup (props) {
       const appStore = useAppStore()
       const setting = computed(() => appStore.setting)
+      const { isMobile } = useMobile()
       const expandOrFoldSlider = () => {
-        appStore.sideCollapse()
+        // narrow screen: the same button opens the drawer instead of collapsing
+        if (isMobile.value) {
+          appStore.toggleMobileMenu()
+        } else {
+          appStore.sideCollapse()
+        }
       }
       return {
+        isMobile,
         setting,
         expandOrFoldSlider,
       }
@@ -62,6 +70,26 @@
       display: block;
       width: 30px;
       height: 30px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .ex-icon {
+      font-size: 20px;
+      padding: 0 6px;
+      margin-right: 2px;
+      flex: 0 0 auto;
+    }
+    .header-logo {
+      min-width: 0;
+      .logo { display: none; }
+      .title {
+        margin-left: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 15px;
+      }
     }
   }
 
